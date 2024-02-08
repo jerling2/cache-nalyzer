@@ -30,7 +30,7 @@ class Way():
 
     def initiate(self) -> None:
         tag_number = self.tag_offset
-        for n in self.num_blocks:
+        for n in range(self.num_blocks):
             self.block_dict[tag_number]
             tag_number += 1
             tag_number %= self.num_blocks

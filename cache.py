@@ -3,6 +3,8 @@
     Brief:
 """
 
+# NOTE: I should probably ininiate the ways and fill them with *empty* blocks. That seems more realistic.
+
 class Block():
     """
     Description:
@@ -10,7 +12,8 @@ class Block():
     """
     def __init__(self, tag: int) -> None:
         self.tag = tag
-        self.isEmpty = True
+        # NOTE: isEmpty starts as False because I'm creating blocks when data is written to cache.
+        self.isEmpty = False
 
 
 class Way():
@@ -24,27 +27,23 @@ class Way():
     Class Instance Variables:
         self.
     """
-    def __init__(self, num_blocks: int, tag_offset: int) -> None:
+    def __init__(self, num_blocks: int) -> None:
         self.num_blocks = num_blocks
         self.block_dict = {}
 
-    def initiate(self) -> None:
-        tag_number = self.tag_offset
-        for n in range(self.num_blocks):
-            self.block_dict[tag_number]
-            tag_number += 1
-            tag_number %= self.num_blocks
-        return None
+    def set_block(self, set_bits: int, tag_bits: int) -> None:
+        """
+        Brief:
+        """
+        self.block_dict[set_bits] = Block(tag_bits)
 
 
 class Cache():
     """
     Description:
         The Cache Class defines ...
-
     Usuage: 
         ...
-
     Class Instance Variables:
         self.
     """
@@ -59,13 +58,10 @@ class Cache():
         Brief: Create k-ways depending on the cache's associativity.
                Each Way contains blocks equivalent to the number of sets.
         """
-        tag_offset = 0
         num_blocks = self.num_sets
         for k in range(self.associativity):
-            way = Way(num_blocks, tag_offset)
-            way.initiate()
+            way = Way(num_blocks)
             self.way_list[k] = Way(num_blocks)
-            tag_offset += 1
         return None
         
     def get_blocks_from_ways(self, set_bits: int) -> list[Block]:
@@ -87,3 +83,18 @@ class Cache():
             if block.tag == tag_bits:
                 return block
 
+    def set_block(self, tag_bits: int, set_bits: int) -> None:
+        """
+        Brief: 
+        """
+        for way in self.way_list:
+            if way.isBlockEmpty(set_bits):
+                way.set_block(set_bits, tag_bits)
+
+
+def main():
+    cache = Cache(num_sets=10, associativity=2, block_size=32)
+
+
+if __name__ == "__main__":
+    main()

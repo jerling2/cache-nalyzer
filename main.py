@@ -2,21 +2,26 @@ import sys
 from cache import Cache
 
 
-def main(input_file: str, cache_size: int, associativity: int, block_size: int) -> None:
-    # Input checking
+def validate_input(input_file: str, cache_size: int, associativity: int, block_size: int) -> bool:
     if not isinstance(input_file, str):
         print("Error: input_file should be a string.")
-        return
+        return False
     if not isinstance(cache_size, int) or cache_size <= 0:
         print("Error: cache_size should be a positive integer.")
-        return
+        return False
     if not isinstance(associativity, int) or associativity <= 0:
         print("Error: associativity should be a positive integer.")
-        return
+        return False
     if not isinstance(block_size, int) or block_size <= 0:
         print("Error: block_size should be a positive integer.")
-        return
+        return False
+    return True
 
+def main(input_file: str, cache_size: int, associativity: int, block_size: int) -> None:
+    
+    # Input checking
+    if not validate_input(input_file, cache_size, associativity, block_size): return
+    
     num_sets = cache_size / (block_size * associativity)
     cache = Cache(num_sets, associativity, block_size)
 
@@ -77,7 +82,7 @@ class Cache:
     """
     Extracts tag bits, set bits, and word bits from the memory address
     """
-    def extract_address(self, address: int) -> Tuple[int, int, int]:
+    def extract_bits(self, address: int) -> Tuple[int, int, int]:
         tag_bits = address & self.tag_mask
         set_bits = address & self.set_mask
         word_bits = address & self.word_mask

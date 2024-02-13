@@ -1,0 +1,81 @@
+#
+# Doubly Linked List Datastructure
+#
+
+class NotDLLNodeError(Exception):
+    pass
+
+
+class FullDLLError(Exception):
+    pass
+
+
+class DLLNode():
+    def __init__(self) -> None:
+        self.next = None
+        self.prev = None
+    
+    def __str__(self) -> str:
+        return str(self)
+
+
+class DoublyLinkedList():
+    def __init__(self) -> None:
+        self.head = None
+        self.tail = None
+        self.length = 0
+        self.capacity = float('inf')
+
+    def __len__(self) -> int:
+        return self.length
+
+    def __str__(self) -> str:
+        msg = "["
+        node = self.head
+        while node is not None:
+            msg += str(node) + ', '
+            node = node.prev
+        msg = msg[:-2] # Remove last 2 characters.
+        msg += "]"
+        return msg
+    
+    def append(self, node: DLLNode) -> None:
+        self._check_DDLNode(node)
+        if self.is_full():
+            raise FullDLLError("cannot append to a full dll")
+        if not self.length:
+            self.head = node
+            self.tail = node
+            self.length += 1 
+            return None
+        self._make_head(node)
+        self.length += 1
+        return None
+        
+    def promote(self, node: DLLNode) -> None:
+        self._check_DDLNode(node)
+        self._transplant(node)
+        self._make_head(node)
+
+    def is_full(self) -> bool:
+        return self.length == self.capacity
+
+    def _make_head(self, node: DLLNode):
+        node.next = None
+        node.prev = self.head
+        self.head.next = node
+        self.head = node
+
+    @staticmethod
+    def _transplant(node) -> None:
+        if node.next:
+            node.next.prev = node.prev
+        if node.prev:
+            node.prev.next = node.next
+        return None
+
+    @staticmethod
+    def _check_DDLNode(node) -> Exception or None:
+        if not isinstance(node, DLLNode):
+            raise NotDLLNodeError("was expecting a DDLNode")
+        return None

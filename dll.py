@@ -6,10 +6,6 @@ class NotDLLNodeError(Exception):
     pass
 
 
-class FullDLLError(Exception):
-    pass
-
-
 class DLLNode():
     def __init__(self) -> None:
         self.next = None
@@ -24,25 +20,20 @@ class DoublyLinkedList():
         self.head = None
         self.tail = None
         self.length = 0
-        self.capacity = float('inf')
 
     def __len__(self) -> int:
         return self.length
 
     def __str__(self) -> str:
         msg = "["
-        node = self.head
-        while node is not None:
+        for node in self.__iter__():
             msg += str(node) + ', '
-            node = node.prev
         msg = msg[:-2] # Remove last 2 characters.
         msg += "]"
         return msg
     
     def append(self, node: DLLNode) -> None:
         self._check_DDLNode(node)
-        if self.is_full():
-            raise FullDLLError("cannot append to a full dll")
         if not self.length:
             self.head = node
             self.tail = node
@@ -57,8 +48,16 @@ class DoublyLinkedList():
         self._transplant(node)
         self._make_head(node)
 
-    def is_full(self) -> bool:
-        return self.length == self.capacity
+    def get_victim(self) -> DLLNode:
+        return self.tail
+
+    def __iter__(self) -> iter:
+        array = []
+        node = self.head
+        while node is not None:
+            array.append(node)
+            node = node.prev
+        return iter(array)
 
     def _make_head(self, node: DLLNode):
         node.next = None
@@ -66,12 +65,13 @@ class DoublyLinkedList():
         self.head.next = node
         self.head = node
 
-    @staticmethod
-    def _transplant(node) -> None:
+    def _transplant(self, node) -> None:
         if node.next:
             node.next.prev = node.prev
         if node.prev:
             node.prev.next = node.next
+        else:
+            self.tail = node.next
         return None
 
     @staticmethod

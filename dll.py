@@ -60,22 +60,25 @@ class DoublyLinkedList():
         return iter(array)
 
     def _make_head(self, node: DLLNode):
-        node.next = None
-        node.prev = self.head
-        self.head.next = node
-        self.head = node
+        if node != self.head:
+            node.next = None
+            node.prev = self.head
+            self.head.next = node
+            self.head = node
+        return None
 
     def _transplant(self, node) -> None:
         if node.next:
             node.next.prev = node.prev
         if node.prev:
             node.prev.next = node.next
-        else:
+        elif node.next:
+            node.next.prev = node.prev
             self.tail = node.next
         return None
 
     @staticmethod
-    def _check_DDLNode(node) -> Exception or None:
+    def _check_DDLNode(node) -> Exception | None:
         if not isinstance(node, DLLNode):
             raise NotDLLNodeError("was expecting a DDLNode")
         return None

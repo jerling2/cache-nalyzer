@@ -1,7 +1,13 @@
+import math
+from typing import Tuple
 from dll import *
 
 
 class BlockDNE(Exception):
+    pass
+
+
+class UknownCachePolicy(Exception):
     pass
 
 
@@ -12,12 +18,14 @@ class Block(DLLNode):
         self.tag = None
 
     def __str__(self) -> str:
-        return f'(valid: {self.valid}, tag: {self.tag})'
+        tag_id = None if not self.tag else hex(self.tag)
+        return f'(valid: {self.valid}, tag: {tag_id})'
 
 
 class Way():
-    def __init__(self) -> None:
+    def __init__(self, num_sets: int) -> None:
         self.lines = {}
+        self._add_empty_blocks(num_sets)
 
     def __str__(self) -> str:
         msg = "Way Contents:"
@@ -34,6 +42,7 @@ class Way():
 
     def _modify_block(self, set_id, tag_id):
         self.lines[set_id].tag = tag_id
+        self.lines[set_id].valid = True
 
     def _return_block(self, set_id) -> Block:
         return self.lines[set_id]
@@ -43,6 +52,18 @@ class Cache():
     def __init__(self) -> None:
         self.way_list = []
         self.set_dict = {}
+        self.num_sets = 0
+        self.tag_mask = None
+        self.set_mask = None
+        self.word_mask = None
+    
+    def calculate_masks(self, address_length: int, block_size: int):
+        word_bit_length = int(math.log2(block_size))
+        set_bit_length = int(math.log2(self.num_sets)) 
+        tag_bit_length = address_length - set_bit_length - word_bit_length
+        self.tag_mask = create_bit_mask(address_length, tag_bit_length, 0)
+        self.set_mask = create_bit_mask(address_length, set_bit_length, tag_bit_length)
+        self.word_mask = None # don't really need this 
 
     def __str__(self) -> str:
         return self.display_cache_contents()
@@ -74,6 +95,7 @@ class Cache():
 
     def add_way(self, way: Way):
         self.way_list.append(way)
+        self.num_sets = max(self.num_sets, len(way.lines))
     
     def connect_ways(self, set_id: int = 0):
         done = True
@@ -95,12 +117,15 @@ class Cache():
                 return True
         return False 
     
-    def proccess(self, set_id: int, tag_id: int):
-        # TODO Step 1: split fields.
+    def proccess(self, memory_address: int):
+        # TODO: These masks do not work properly yet.
+        set_id = memory_address & self.set_mask
+        tag_id = memory_address & self.tag_mask
         is_hit = self.check_cache(set_id, tag_id)
         if is_hit:
             return True
-        self.exec_policy(set_id, tag_id)
+        print(set_id, tag_id)
+        # self.exec_policy(set_id, tag_id)
         return False
 
     def write_through(self, set_id, tag_id):
@@ -111,23 +136,54 @@ class Cache():
     def write_back(self, set_id, tag_id):
         pass
 
+    def select_policy(self, policy):
+        if policy in ("wt", "write through"):
+            self.exec_policy = "write_through"
+        elif policy in ("wb", "write back"):
+            self.exec_policy = "write_back"
+        else:
+            error_msg = "please select either 'write through', 'wt', "
+            error_msg += "'write back', or 'wb' as the cache policy."
+            raise UknownCachePolicy(error_msg)
+
     def exec_policy(self, set_id, tag_id):
         return getattr(self, self.policy)(set_id, tag_id)
 
 
-def main():
-    cache = Cache()
-    w1 = Way()
-    w2 = Way()
-    w1._add_empty_blocks(3)
-    w2._add_empty_blocks(4)
-    w1._modify_block(0, 1111)
-    cache.add_way(w1)
-    cache.add_way(w2)
-    cache.connect_ways()
-    cache.policy = "write_through"
-    print(cache)
+def create_bit_mask(address_length: int, mask_length: int, offset: int) -> int:
+    # From Ryan.
+    mask = (1 << mask_length) - 1
+    mask <<= address_length - mask_length - offset
+    return mask
 
+
+def test_cache():
+    ADDRESS_LEN = 32
+    BLOCK_SIZE = 4
+    # In this implementation, Ways are allowed to have different number of sets.
+    w0 = Way(num_sets=3)
+    w1 = Way(num_sets=4) 
+    w0._modify_block(set_id=0, tag_id=0x111)  #< Force modify block in W0.
+    cache = Cache()
+    cache.add_way(w0)
+    cache.add_way(w1)
+    # Use Doubly Linked List to connect each Way's corresponding sets together.
+    cache.connect_ways()
+    cache.select_policy("write through")
+    # Display Cache's Contents
+    print(cache)
+    # Display Cache's Masks
+    print()
+    print(f"{'Caclulating Masks':^{66}}")
+    print(f"{'-'*17:^{66}}")
+    print(f"Address Length: {ADDRESS_LEN}, Block Size: {BLOCK_SIZE}, Num Sets: {cache.num_sets}")
+    cache.calculate_masks(ADDRESS_LEN, BLOCK_SIZE)
+    print(f"Set Mask (Bin): {bin(cache.set_mask)}, Tag Mask (hex): {hex(cache.tag_mask)}, Word Mask: {cache.word_mask}")
+    print("End.")
     
+    # TEST:
+    # cache.proccess(0xfffffff4)
+
 if __name__ == "__main__":
-    main()
+    test_cache()
+

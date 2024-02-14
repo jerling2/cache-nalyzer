@@ -79,3 +79,11 @@ class DoublyLinkedList():
         if not isinstance(node, DLLNode):
             raise NotDLLNodeError("was expecting a DDLNode")
         return None
+    
+
+def test_dll():
+    print('Hello from DLL.py')
+    
+    
+if __name__ == "__main__":
+    test_dll()

@@ -7,7 +7,16 @@ class UknownCachePolicy(Exception):
     pass
 
 
-class Block(DLLNode):    
+class Block(DLLNode):
+    """
+    A Block contains data. A Block is the smallest component
+    in a cache. We chose to make the Block class inherit from
+    the DLLNode class. This way, a set of Blocks behaves as a
+    Doubly Linked List (DLL). A DLL is a data structure
+    especially useful for implementing the Last Recently Used
+    (LRU) Algorithm. Having a set of Blocks behave like a DLL 
+    makes it easy to pick a LRU victim.
+    """
     def __init__(self) -> None:
         super().__init__()
         self.valid = 0
@@ -19,6 +28,17 @@ class Block(DLLNode):
 
 
 class Way():
+    """
+    A Way contains Blocks. Each set in the Way contains one 
+    single block. As you can see, the Way class is a 
+    glorified dictionary where the keys are the set-ids and
+    the values are the Blocks. Conceptually, think of a Way
+    as only a means of storing Blocks. Later, in the Cache
+    class, you will see how the Cache connects the Ways
+    together. In fact, the Cache class is able to do much of 
+    the heavy lifting while barely envoking any special logic 
+    of the individual Ways.
+    """
     def __init__(self, num_sets: int) -> None:
         self.lines = {}
         self._add_empty_blocks(num_sets)
@@ -36,15 +56,15 @@ class Way():
         for set_id in range(n):
             self.lines[set_id] = Block()
 
-    def _modify_block(self, set_id: int, tag_id: int):
-        self.lines[set_id].tag = tag_id
-        self.lines[set_id].valid = 1
-
-    def _return_block(self, set_id: int) -> Block:
-        return self.lines[set_id]
-
 
 class Cache():
+    """
+    A Cache contains Ways. The Cache connects each Way set-by-set. It does this
+    by merging all of the Way's dictionaries by key. The values associated with
+    each set-id are added to a Doubly Linked List (DLL). Therefore, the keys are
+    the set-ids, and the values are the DLL containing the blocks from the Ways.
+    (Note: Description to be improved later).
+    """
     def __init__(self) -> None:
         self.way_list = []
         self.set_dict = {}
@@ -60,6 +80,7 @@ class Cache():
         return self.display_cache_contents()
 
     def display_cache_contents(self, msg: str = "", set_id: int = 0) -> str:
+        """ Very ugly code to make a very pretty graph <3 """
         CONTENT = 26
         MARGIN = 4
         done = True
@@ -85,11 +106,13 @@ class Cache():
         return self.display_cache_contents(msg, set_id + 1)
 
     def add_way(self, way: Way) -> None:
+        """ Add ALL Ways before doing anything else! """
         self.way_list.append(way)
         self.num_sets = max(self.num_sets, len(way.lines))
         return None
     
     def connect_ways(self, set_id: int = 0):
+        """ Call this method after ALL Ways are added. """
         done = True
         dll = DoublyLinkedList()
         for way in self.way_list:
@@ -103,34 +126,36 @@ class Cache():
         return self.connect_ways(set_id + 1)
 
     def process(self, memory_address: int) -> bool:
-        set_id, tag_id = self.extract_fields(memory_address)
-        if self.is_hit(set_id, tag_id):
+        """ The Main Service of the Cache. """
+        set_id, tag_id = self._extract_fields(memory_address)
+        if self._is_hit(set_id, tag_id):
             return True
-        self.exec_policy(set_id, tag_id)
+        self._exec_policy(set_id, tag_id)
         return False
 
     def calculate_masks(self, address_length: int, block_size: int):
+        """ Call this method after ALL Ways are added. """
         self.word_bit_length = int(math.log2(block_size))
         self.set_bit_length = int(math.log2(self.num_sets)) 
         self.tag_bit_length = address_length - self.set_bit_length - self.word_bit_length
-        self.tag_mask = self.create_bit_mask(address_length, self.tag_bit_length, 0)
-        self.set_mask = self.create_bit_mask(address_length, self.set_bit_length, self.tag_bit_length)
+        self.tag_mask = self._create_bit_mask(address_length, self.tag_bit_length, 0)
+        self.set_mask = self._create_bit_mask(address_length, self.set_bit_length, self.tag_bit_length)
         self.word_mask = None # don't really need this 
 
     @staticmethod
-    def create_bit_mask(address_length: int, mask_length: int, offset: int) -> int:
+    def _create_bit_mask(address_length: int, mask_length: int, offset: int) -> int:
         mask = (1 << mask_length) - 1
         mask <<= address_length - mask_length - offset
         return mask
 
-    def extract_fields(self, memory_address: int) -> Tuple[int, int]:
+    def _extract_fields(self, memory_address: int) -> Tuple[int, int]:
         set_id = memory_address & self.set_mask 
         set_id >>= self.word_bit_length
         tag_id = memory_address & self.tag_mask
         tag_id >>= self.set_bit_length + self.word_bit_length
         return (set_id, tag_id)
 
-    def is_hit(self, set_id: int, tag_id: int) -> bool:
+    def _is_hit(self, set_id: int, tag_id: int) -> bool:
         cache_set = list(self.set_dict[set_id])
         for block in cache_set:
             if block.valid and block.tag == tag_id:
@@ -138,26 +163,31 @@ class Cache():
         return False 
 
     def select_policy(self, policy: str) -> Exception | None:
+        """ Remember to select a policy :-) """
         if policy in ("wt", "write through"):
-            self.policy = "write_through"
+            self.policy = "_write_through"
         elif policy in ("wb", "write back"):
-            self.policy = "write_back"
+            self.policy = "_write_back"
         else:
             error_msg = "please select either 'write through', 'wt', "
             error_msg += "'write back', or 'wb' as the cache policy."
             raise UknownCachePolicy(error_msg)
 
-    def exec_policy(self, set_id: int, tag_id: int) -> None:
+    def _exec_policy(self, set_id: int, tag_id: int) -> None:
         return getattr(self, self.policy)(set_id, tag_id)
 
-    def write_through(self, set_id: int, tag_id: int) -> None:
+    def _write_through(self, set_id: int, tag_id: int) -> None:
+        """ 
+        Uses LRU to choose a victim. LRU is pretty much automatic 
+        due to the DLL datastructure.
+        """
         victim = self.set_dict[set_id].get_victim()
         victim.tag = tag_id
         victim.valid = 1
         self.set_dict[set_id].promote(victim)
         return None
 
-    def write_back(self, set_id: int, tag_id: int) -> None:
+    def _write_back(self, set_id: int, tag_id: int) -> None:
         pass
 
 
@@ -167,7 +197,6 @@ def test_cache():
     # In this implementation, Ways are allowed to have different number of sets.
     w0 = Way(num_sets=3)
     w1 = Way(num_sets=4) 
-    w0._modify_block(set_id=0, tag_id=0x111)  #< Force modify block in W0.
     cache = Cache()
     cache.add_way(w0)
     cache.add_way(w1)
@@ -183,15 +212,16 @@ def test_cache():
     print(f"Address Length: {ADDRESS_LEN}, Block Size: {BLOCK_SIZE}, Num Sets: {cache.num_sets}")
     cache.calculate_masks(ADDRESS_LEN, BLOCK_SIZE)
     print(f"Set Mask (Bin): {bin(cache.set_mask)}, Tag Mask (hex): {hex(cache.tag_mask)}, Word Mask: {cache.word_mask}")
-    print("End.")
+
+    print("\nNow Processing Random Memory Addresses. Results:")
     
-    # TEST:
+    # Random Tests:
     cache.process(0xfffffffc)
     cache.process(0xfffffff4)
     cache.process(0xffffff54)
     cache.process(0xffffff44)
     print(cache)
-    print(w1.lines[3].prev, w1.lines[3].next)
+    print("End.")
 
 if __name__ == "__main__":
     test_cache()

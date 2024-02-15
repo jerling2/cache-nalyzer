@@ -39,7 +39,7 @@ class Way():
     the heavy lifting while barely envoking any special logic 
     of the individual Ways.
     """
-    def __init__(self, num_sets: int) -> None:
+    def __init__(self, num_sets: int = 0) -> None:
         self.lines = {}
         self._add_empty_blocks(num_sets)
 

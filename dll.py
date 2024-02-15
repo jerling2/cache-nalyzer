@@ -2,17 +2,27 @@
 # Doubly Linked List Datastructure
 #
 
+
 class NotDLLNodeError(Exception):
     pass
 
 
+class DuplicateNodeError(Exception):
+    pass
+
+
+class BrokenNodeError(Exception):
+    pass
+
+
 class DLLNode():
-    def __init__(self) -> None:
+    def __init__(self, debug=None) -> None:
         self.next = None
         self.prev = None
-    
+        self.debug = debug
+
     def __str__(self) -> str:
-        return str(self)
+        return self.debug
 
 
 class DoublyLinkedList():
@@ -20,6 +30,7 @@ class DoublyLinkedList():
         self.head = None
         self.tail = None
         self.length = 0
+        self.seen = set()
 
     def __len__(self) -> int:
         return self.length
@@ -32,8 +43,28 @@ class DoublyLinkedList():
         msg += "]"
         return msg
     
+    def _traverse_foward(self, node: DLLNode, array: list = None):
+        """ Call with head """
+        if array is None:
+            array = []
+        if node is None:
+            return array
+        array.append(node)
+        return self._traverse_foward(node.prev, array)
+
+    def _traverse_backward(self, node: DLLNode, array: list = None):
+        if array is None:
+            array = []
+        """ Call with tail """
+        if node is None:
+            return array
+        array.append(node)
+        return self._traverse_backward(node.next, array)
+    
     def append(self, node: DLLNode) -> None:
         self._check_DDLNode(node)
+        self._check_if_seen(node)
+        self.seen.add(node)
         if not self.length:
             self.head = node
             self.tail = node
@@ -67,14 +98,18 @@ class DoublyLinkedList():
             self.head = node
         return None
 
-    def _transplant(self, node) -> None:
+    def _transplant(self, node) -> Exception | None:
+        if node == self.head:
+            return None
         if node.next:
             node.next.prev = node.prev
         if node.prev:
             node.prev.next = node.next
-        elif node.next:
-            node.next.prev = node.prev
+        elif node == self.tail and node.next:
+            node.next.prev = None
             self.tail = node.next
+        else:
+            raise BrokenNodeError('this node is contradictory')
         return None
 
     @staticmethod
@@ -83,10 +118,7 @@ class DoublyLinkedList():
             raise NotDLLNodeError("was expecting a DDLNode")
         return None
     
-
-def test_dll():
-    print('Hello from DLL.py')
-    
-    
-if __name__ == "__main__":
-    test_dll()
+    def _check_if_seen(self, node) -> Exception | None:
+        if node in self.seen:
+            raise DuplicateNodeError("dll cannot contain duplicate nodes")
+        return None

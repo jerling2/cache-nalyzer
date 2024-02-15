@@ -36,13 +36,14 @@ class DoublyLinkedList():
         return self.length
 
     def __str__(self) -> str:
-        msg = "["
-        for node in self.__iter__():
-            msg += str(node) + ', '
-        msg = msg[:-2] # Remove last 2 characters.
-        msg += "]"
+        array = self._traverse_foward(self.head)
+        msg = f"{[str(item) for item in array]}"
         return msg
     
+    def __iter__(self) -> iter:
+        array = self._traverse_foward(self.head)
+        return iter(array)
+
     def _traverse_foward(self, node: DLLNode, array: list = None):
         """ Call with head """
         if array is None:
@@ -53,14 +54,17 @@ class DoublyLinkedList():
         return self._traverse_foward(node.prev, array)
 
     def _traverse_backward(self, node: DLLNode, array: list = None):
+        """ Call with tail """
         if array is None:
             array = []
-        """ Call with tail """
         if node is None:
             return array
         array.append(node)
         return self._traverse_backward(node.next, array)
     
+    def get_victim(self) -> DLLNode:
+        return self.tail
+
     def append(self, node: DLLNode) -> None:
         self._check_DDLNode(node)
         self._check_if_seen(node)
@@ -78,17 +82,6 @@ class DoublyLinkedList():
         self._check_DDLNode(node)
         self._transplant(node)
         self._make_head(node)
-
-    def get_victim(self) -> DLLNode:
-        return self.tail
-
-    def __iter__(self) -> iter:
-        array = []
-        node = self.head
-        while node is not None:
-            array.append(node)
-            node = node.prev
-        return iter(array)
 
     def _make_head(self, node: DLLNode):
         if node != self.head:
@@ -114,11 +107,13 @@ class DoublyLinkedList():
 
     @staticmethod
     def _check_DDLNode(node) -> Exception | None:
+        """ Verifier """
         if not isinstance(node, DLLNode):
             raise NotDLLNodeError("was expecting a DDLNode")
         return None
     
     def _check_if_seen(self, node) -> Exception | None:
+        """ Verifier """
         if node in self.seen:
             raise DuplicateNodeError("dll cannot contain duplicate nodes")
         return None

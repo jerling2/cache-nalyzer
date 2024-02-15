@@ -7,6 +7,10 @@ class UknownCachePolicy(Exception):
     pass
 
 
+class WayAllocateBlockError(Exception):
+    pass
+
+
 class Block(DLLNode):
     """
     A Block contains data. A Block is the smallest component
@@ -39,9 +43,9 @@ class Way():
     the heavy lifting while barely envoking any special logic 
     of the individual Ways.
     """
-    def __init__(self, num_sets: int = 0) -> None:
+    def __init__(self) -> None:
         self.lines = {}
-        self._add_empty_blocks(num_sets)
+        self.length = 0
 
     def __str__(self) -> str:
         msg = "Way Contents:"
@@ -52,7 +56,13 @@ class Way():
             msg += "\n"
         return msg
 
-    def _add_empty_blocks(self, n: int):
+    def allocate_empty_blocks(self, n: int):
+        if len(self.lines) != 0:
+            error_msg = "cannot allocate more blocks "
+            error_msg += "after already allocating blocks"
+            raise WayAllocateBlockError(error_msg)
+        if n < 0:
+            raise TypeError("cannot add negative empty blocks")
         for set_id in range(n):
             self.lines[set_id] = Block()
 
@@ -135,8 +145,8 @@ class Cache():
 
     def calculate_masks(self, address_length: int, block_size: int):
         """ Call this method after ALL Ways are added. """
-        self.word_bit_length = int(math.log2(block_size))
-        self.set_bit_length = int(math.log2(self.num_sets)) 
+        self.word_bit_length = int(math.ceil(math.log2(block_size)))
+        self.set_bit_length = int(math.ceil(math.log2(self.num_sets)))
         self.tag_bit_length = address_length - self.set_bit_length - self.word_bit_length
         self.tag_mask = self._create_bit_mask(address_length, self.tag_bit_length, 0)
         self.set_mask = self._create_bit_mask(address_length, self.set_bit_length, self.tag_bit_length)
@@ -144,13 +154,18 @@ class Cache():
 
     @staticmethod
     def _create_bit_mask(address_length: int, mask_length: int, offset: int) -> int:
+        """
+        1. Create a binary number of all 1s with length of mask_length.
+        2. Add (address_length - mask_length - offset) # of 0s to right side.
+        """
         mask = (1 << mask_length) - 1
-        mask <<= address_length - mask_length - offset
+        mask <<= address_length - mask_length - offset 
         return mask
 
     def _extract_fields(self, memory_address: int) -> Tuple[int, int]:
         set_id = memory_address & self.set_mask 
         set_id >>= self.word_bit_length
+        set_id %= self.num_sets  #< incase num_set is not a power of 2.
         tag_id = memory_address & self.tag_mask
         tag_id >>= self.set_bit_length + self.word_bit_length
         return (set_id, tag_id)
@@ -189,40 +204,3 @@ class Cache():
 
     def _write_back(self, set_id: int, tag_id: int) -> None:
         pass
-
-
-def test_cache():
-    ADDRESS_LEN = 32
-    BLOCK_SIZE = 4
-    # In this implementation, Ways are allowed to have different number of sets.
-    w0 = Way(num_sets=3)
-    w1 = Way(num_sets=4) 
-    cache = Cache()
-    cache.add_way(w0)
-    cache.add_way(w1)
-    # Use Doubly Linked List to connect each Way's corresponding sets together.
-    cache.connect_ways()
-    cache.select_policy("write through")
-    # Display Cache's Contents
-    print(cache)
-    # Display Cache's Masks
-    print()
-    print(f"{'Caclulating Masks':^{66}}")
-    print(f"{'-'*17:^{66}}")
-    print(f"Address Length: {ADDRESS_LEN}, Block Size: {BLOCK_SIZE}, Num Sets: {cache.num_sets}")
-    cache.calculate_masks(ADDRESS_LEN, BLOCK_SIZE)
-    print(f"Set Mask (Bin): {bin(cache.set_mask)}, Tag Mask (hex): {hex(cache.tag_mask)}, Word Mask: {cache.word_mask}")
-
-    print("\nNow Processing Random Memory Addresses. Results:")
-    
-    # Random Tests:
-    cache.process(0xfffffffc)
-    cache.process(0xfffffff4)
-    cache.process(0xffffff54)
-    cache.process(0xffffff44)
-    print(cache)
-    print("End.")
-
-if __name__ == "__main__":
-    test_cache()
-

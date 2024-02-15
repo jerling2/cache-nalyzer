@@ -171,8 +171,8 @@ class Cache():
         return (set_id, tag_id)
 
     def _is_hit(self, set_id: int, tag_id: int) -> bool:
-        cache_set = list(self.set_dict[set_id])
-        for block in cache_set:
+        the_set = list(self.set_dict[set_id])
+        for block in the_set:
             if block.valid and block.tag == tag_id:
                 return True
         return False 

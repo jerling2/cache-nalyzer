@@ -130,28 +130,46 @@ class TestCache(unittest.TestCase):
         # Tag Length: 28 , Set Length: 2 , Word Length: 2
 
         # Tag (hex): FFFFFFF, Set (bin): 11, Word (bin): 00
-        cache.process(0xfffffffc)
+        hit = cache.process(0xfffffffc)
         
         # Block: (Way 1, Set 3)
         self.assertEqual(cache.way_list[1].lines[3].tag, 0xfffffff)
+        self.assertFalse(hit)
+
+        # Tag (hex): FFFFFFF, Set (bin): 11, Word (bin): 00
+        hit = cache.process(0xfffffffc)
         
+        # Block: (Way 1, Set 3) - Hit!
+        self.assertEqual(cache.way_list[1].lines[3].tag, 0xfffffff)
+        self.assertTrue(hit)
+
         # Tag (hex): FFFFFFF, Set (bin): 01, Word (bin): 00 
-        cache.process(0xfffffff4)
+        hit =  cache.process(0xfffffff4)
 
         # Block: (Way 0, Set 1)
         self.assertEqual(cache.way_list[0].lines[1].tag, 0xfffffff)
+        self.assertFalse(hit)
 
         # Tag (hex): FFFFFF5, Set (bin): 01, Word (bin): 00
-        cache.process(0xffffff54)
-
+        hit = cache.process(0xffffff54)
+        
         # Block: (Way 1, Set 1)
         self.assertEqual(cache.way_list[1].lines[1].tag, 0xffffff5)
-
+        self.assertFalse(hit)
+        
         # Tag (hex): FFFFFF4, Set (bin): 01, Word (bin): 00
-        cache.process(0xffffff44)
+        hit = cache.process(0xffffff44)
         
         # Block: (Way 0, Set 1) - LRU replacement policy!
         self.assertEqual(cache.way_list[0].lines[1].tag, 0xffffff4)
+        self.assertFalse(hit)
+
+        # Tag (hex): FFFFFF4, Set (bin): 01, Word (bin): 00
+        hit = cache.process(0xffffff44)
+        
+        # Block: (Way 0, Set 1) - Hit!
+        self.assertEqual(cache.way_list[0].lines[1].tag, 0xffffff4)
+        self.assertTrue(hit)
 
     def test_write_through_odd(self):
         ADDRESS_LEN = 32
@@ -171,40 +189,67 @@ class TestCache(unittest.TestCase):
         # Tag Length: 28 , Set Length: 3 , Word Length: 1
 
         # Tag (hex): FFFFFFF, Set (bin): 000, Word (bin): 0
-        cache.process(0xfffffff0)
+        hit = cache.process(0xfffffff0)
         
         # Block: (Way 0, Set 0)
         self.assertEqual(cache.way_list[0].lines[0].tag, 0xfffffff)
+        self.assertFalse(hit)
+        
+        # Tag (hex): FFFFFFF, Set (bin): 000, Word (bin): 0
+        hit = cache.process(0xfffffff0)
+        
+        # Block: (Way 0, Set 0) - Hit!
+        self.assertEqual(cache.way_list[0].lines[0].tag, 0xfffffff)
+        self.assertTrue(hit)
 
         # Tag (hex): FFFFFF1, Set (bin): 000, Word (bin): 0
-        cache.process(0xffffff10)
+        hit = cache.process(0xffffff10)
         
         # Block: (Way 1, Set 0)
         self.assertEqual(cache.way_list[1].lines[0].tag, 0xffffff1)
+        self.assertFalse(hit)
 
         # Tag (hex): FFFFFF2, Set (bin): 000, Word (bin): 0
-        cache.process(0xffffff20)
+        hit = cache.process(0xffffff20)
         
         # Block: (Way 0, Set 0) - LRU replacement policy!
         self.assertEqual(cache.way_list[0].lines[0].tag, 0xffffff2)
+        self.assertFalse(hit)
 
         # Tag (hex): FFFFFFF, Set (bin): 100, Word (bin): 0
-        cache.process(0xfffffff8)
+        hit = cache.process(0xfffffff8)
 
         # Block: (Way 1, Set 5)
         self.assertEqual(cache.way_list[1].lines[4].tag, 0xfffffff)
+        self.assertFalse(hit)
 
         # Tag (hex): FFFFFF1, Set (bin): 100, Word (bin): 0
-        cache.process(0xffffff18)
+        hit = cache.process(0xffffff18)
 
         # Block: (Way 1, Set 5) - LRU replacement policy!
         self.assertEqual(cache.way_list[1].lines[4].tag, 0xffffff1)
+        self.assertFalse(hit)
+
+        # Tag (hex): FFFFFF1, Set (bin): 100, Word (bin): 0
+        hit = cache.process(0xffffff18)
+
+        # Block: (Way 1, Set 5) - Hit!
+        self.assertEqual(cache.way_list[1].lines[4].tag, 0xffffff1)
+        self.assertTrue(hit)     
 
         # Tag (hex): FFFFFFF, Set (bin): 111, Word (bin): 0
-        cache.process(0xfffffffe)
+        hit = cache.process(0xfffffffe)
 
         # Block: (Way 0, Set 2) - Notice the set = 7 mod 5 = 2.
         self.assertEqual(cache.way_list[0].lines[2].tag, 0xfffffff)
+        self.assertFalse(hit)
+
+        # Tag (hex): FFFFFFF, Set (bin): 111, Word (bin): 0
+        hit = cache.process(0xfffffffe)
+
+        # Block: (Way 0, Set 2) - Hit!
+        self.assertEqual(cache.way_list[0].lines[2].tag, 0xfffffff)
+        self.assertTrue(hit)
 
 
 if __name__ == "__main__":

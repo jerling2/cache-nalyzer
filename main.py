@@ -58,7 +58,7 @@ def main(input_file: str, cache_size: int, associativity: int, block_size: int) 
             hits += execute_instruction(cache, instruction_type, memory_address)
             line = f.readline()
 
-    print(f"(PART 1) CACHE HIT RATE SUMMARY:\n TOTAL HITS: {hits}\n"
+    print(f"(PART 1) CACHE HIT RATE SUMMARY:\nTOTAL HITS: {hits}\n"
           f"TOTAL MISSES: {line_count - hits}\n"
           f"CACHE HIT RATE: {round(hits/ line_count, 5) * 100}%"
           )

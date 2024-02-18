@@ -47,7 +47,6 @@ def main(input_file: str, cache_size: int, associativity: int, block_size: int) 
         line = f.readline()
         
         while line:
-            line_count += 1
             line_values = line.strip().split(" ")
             instruction_type = int(line_values[0])
             memory_address = int(line_values[1], 16)
@@ -76,7 +75,7 @@ def main(input_file: str, cache_size: int, associativity: int, block_size: int) 
 if __name__ == "__main__":
     if len(sys.argv) != 4 or len(sys.argv) == 3 and sys.argv[2] == "help":
         print("Usage: python3 main.py <input_file> <cache_size> <block_size>")
-        print("Example: python3 main.py traces/cc.trace 1024 4 64")
+        print("Example: python3 main.py traces/cc.trace 1024 64")
         sys.exit(1)
 
     input_file = sys.argv[1]

@@ -147,13 +147,10 @@ class Cache():
         self.set_dict[set_id] = dll
         return self.connect_ways(set_id + 1)
 
-    def process(self, memory_address: int) -> bool:
+    def process(self, memory_address: int, instruction_type: int = None) -> bool:
         """ The Main Service of the Cache. """
         set_id, tag_id = self._extract_fields(memory_address)
-        if self._is_hit(set_id, tag_id):
-            return True
-        self._exec_policy(set_id, tag_id)
-        return False
+        return self._exec_policy(set_id, tag_id, instruction_type)
 
     def calculate_masks(self, address_length: int, block_size: int):
         """ Call this method after ALL Ways are added. """
@@ -203,73 +200,66 @@ class Cache():
             error_msg += "'write back', or 'wb' as the cache policy."
             raise UknownCachePolicy(error_msg)
 
-    def _exec_policy(self, set_id: int, tag_id: int) -> None:
-        return getattr(self, self.policy)(set_id, tag_id)
+    def _exec_policy(self, set_id: int, tag_id: int, instruction_type: int = None) -> None:
+        return getattr(self, self.policy)(set_id, tag_id, instruction_type)
 
-    def _write_through(self, set_id: int, tag_id: int) -> None:
-        pass 
+    def _write_through(self, set_id: int, tag_id: int, instruction_type: int = None) -> bool:
+        """ 
+        Case 1 - Cache hit:
+            return cache hit
+        Case 2 - Cache miss:
+            modify victim and return cache miss.
+        """
+        HIT, MISS = True, False  #< Pseudonames
+        if self._is_hit(set_id, tag_id):
+            return HIT
+        victim = self.set_dict[set_id].get_victim()
+        victim.tag = tag_id
+        victim.valid = 1
+        self.set_dict[set_id].promote(victim)
+        return MISS
 
-    def _write_back(self, set_id: int, tag_id: int) -> None:
-        pass
+    def _write_back(self, set_id: int, tag_id: int, instruction_type: int) -> bool:
+        """ 
+        Case 1 - Cache hit and instruction type = data write:
+            mark block as dirty and return cache hit
+        Case 2 - Cache hit and instruction type != data write:
+            do not modify block dirtiness and return cache hit
+        Case 3 - No cache hit and instruction type = data write and block is clean:
+            mark block as dirty and return cache hit
+        Case 4 - No cache hit and instruction type != data write:
+            mark block as clean and return cache miss
+        """
+        HIT, MISS, DATA_WRITE = True, False, 1  #< Pseudonames
+        is_hit = self._is_hit(set_id, tag_id)
+        if is_hit and instruction_type == DATA_WRITE:
+            block = self.set_dict[set_id]
+            block.dirty = 1
+            return HIT
+        elif is_hit and instruction_type != DATA_WRITE:
+            return HIT
+        victim = self.set_dict[set_id].get_victim()
+        victim.tag = tag_id
+        victim.valid = 1
+        self.set_dict[set_id].promote(victim)
+        if instruction_type == DATA_WRITE and not victim.dirty:
+            victim.dirty = 1
+            return HIT 
+        if instruction_type != DATA_WRITE:
+            victim.dirty = 0
+        return MISS
+
 
 class WriteThroughCache(Cache):
 
     def __init__(self) -> None:
         super().__init__()
         self.select_policy("wt")
-    
-    def _write_through(self, set_id: int, tag_id: int) -> None:
-        """ 
-        Uses LRU to choose a victim. LRU is pretty much automatic 
-        due to the DLL datastructure.
-        """
-        victim = self.set_dict[set_id].get_victim()
-        victim.tag = tag_id
-        victim.valid = 1
-        self.set_dict[set_id].promote(victim)
-        return None
+        
 
 class WriteBackCache(Cache):
 
     def __init__(self) -> None:
         super().__init__()
         self.select_policy("wb")
-
-    def process(self, memory_address: int, instruction_type: int) -> bool:
-        """ 
-        Process memory address and update 'dirtiness' of block per instruction type
-        instruction_type 0 => read
-        instruction_type 1 => write
-        """
-        set_id, tag_id = self._extract_fields(memory_address)
-        block = self.set_dict[set_id]
-        if self._is_hit(set_id, tag_id):
-            if instruction_type == 1:
-                block.dirty = 1
-            return True
-
-        return self._exec_policy(set_id, tag_id, instruction_type)
-
-    def _exec_policy(self, set_id: int, tag_id: int, instruction_type: int) -> None:
-        return getattr(self, self.policy)(set_id, tag_id, instruction_type)
     
-    def _write_back(self, set_id: int, tag_id: int, instruction_type: int) -> None:
-        """ 
-        Uses LRU to choose a victim. LRU is pretty much automatic 
-        due to the DLL datastructure.
-        """
-        victim = self.set_dict[set_id].get_victim()
-        is_hit = False
-
-        if instruction_type == 0: # read
-            victim.dirty = 0
-        else:                     # write
-            if not victim.dirty:
-                is_hit = True
-            victim.dirty = 1
-
-        victim.tag = tag_id
-        victim.valid = 1
-        self.set_dict[set_id].promote(victim)
-
-        return is_hit

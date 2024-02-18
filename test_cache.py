@@ -251,6 +251,62 @@ class TestCache(unittest.TestCase):
         self.assertEqual(cache.way_list[0].lines[2].tag, 0xfffffff)
         self.assertTrue(hit)
 
+class TestWriteBackCache(unittest.TestCase):
+
+    def test_init(self):
+        wb_cache = WriteBackCache()
+        self.assertEqual(wb_cache.policy, "_write_back")
+    
+    def test_processing(self):
+        ADDRESS_LEN = 32
+        BLOCK_SIZE = 4
+        w0 = Way()
+        w1 = Way()
+        w0.allocate_empty_blocks(4) 
+        w1.allocate_empty_blocks(4)
+        wb_cache = WriteBackCache()
+        wb_cache.add_way(w0)
+        wb_cache.add_way(w1)
+        wb_cache.connect_ways()
+        wb_cache.calculate_masks(ADDRESS_LEN, BLOCK_SIZE)
+
+        # Tag (hex): FFFFFFF, Set (bin): 000, Word (bin): 0
+        hit = wb_cache.process(0xfffffff0, 1)
+        
+        # Block: (Way 0, Set 0)
+        self.assertEqual(wb_cache.way_list[0].lines[0].tag, 0xfffffff)
+        self.assertEqual(wb_cache.way_list[0].lines[0].dirty, 1) # First write => dirty
+        self.assertTrue(hit) # Non-dirty write misses are true (see Part 4)
+
+        # Tag (hex): FFFFFF0, Set (bin): 000, Word (bin): 0
+        hit = wb_cache.process(0xffffff00, 1)
+    
+        # Block: (Way 1, Set 0) - Hit (non-dirty write)
+        self.assertEqual(wb_cache.way_list[1].lines[0].tag, 0xffffff0)
+        self.assertTrue(hit)
+
+        # Tag (hex): FFFFFF1, Set (bin): 000, Word (bin): 0
+        hit = wb_cache.process(0xffffff10, 1)
+    
+        # Block: (Way 0, Set 0) - Miss (dirty write)
+        self.assertEqual(wb_cache.way_list[0].lines[0].tag, 0xffffff1)
+        self.assertNotEqual(wb_cache.way_list[0].lines[0].tag, 0xfffffff)
+        self.assertEqual(wb_cache.way_list[0].lines[0].dirty, 1)
+        self.assertFalse(hit)
+
+        # Tag (hex): FFFFFF1, Set (bin): 000, Word (bin): 0
+        hit = wb_cache.process(0xffffff10, 0)
+
+        # Block: (Way 0, Set 0) - Hit (read)
+        self.assertTrue(hit)
+
+        # Tag (hex): FFFFFF2, Set (bin): 000, Word (bin): 0
+        hit = wb_cache.process(0xffffff20, 0)
+
+        # Block: (Way 0, Set 0) - Miss (dirty read)
+        self.assertEqual(wb_cache.way_list[1].lines[0].tag, 0xffffff2)
+        self.assertEqual(wb_cache.way_list[1].lines[0].dirty, 0)
+        self.assertFalse(hit)
 
 if __name__ == "__main__":
     unittest.main()

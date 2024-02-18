@@ -225,6 +225,10 @@ class Cache():
             mark block as dirty and return cache hit
         Case 2 - Cache hit and instruction type != data write:
             do not modify block dirtiness and return cache hit
+        -*-*-
+        Cases 3 and 4 modifies the victim block by 
+        changing its tag, valid bit and priority.
+        -*-*-
         Case 3 - No cache hit and instruction type = data write and block is clean:
             mark block as dirty and return cache hit
         Case 4 - No cache hit and instruction type != data write:

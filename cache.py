@@ -207,22 +207,10 @@ class Cache():
         return getattr(self, self.policy)(set_id, tag_id)
 
     def _write_through(self, set_id: int, tag_id: int) -> None:
-        # ================== Leaving for now for test cases ================== #
-        """ 
-        Uses LRU to choose a victim. LRU is pretty much automatic 
-        due to the DLL datastructure.
-        """
-        victim = self.set_dict[set_id].get_victim()
-        victim.tag = tag_id
-        victim.valid = 1
-        self.set_dict[set_id].promote(victim)
-        return None
-        # ================== Leaving for now for test cases ================== #
-        # pass 
+        pass 
 
     def _write_back(self, set_id: int, tag_id: int) -> None:
         pass
-
 
 class WriteThroughCache(Cache):
 

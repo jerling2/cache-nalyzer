@@ -23,7 +23,7 @@ def validate_input(input_file: str, cache_size: str, associativity: int, block_s
     except:
         raise InvalidInputError("InvalidInputError: part_number should be a positive integer.")
     if part_number not in [2, 4, 5]:
-        raise InvalidInputError("InvalidInputErro: part_number should be 2, 4, or 5.")
+        raise InvalidInputError("InvalidInputError: part_number should be 2, 4, or 5.")
     if not isinstance(input_file, str):
         raise InvalidInputError("InvalidInputError: input_file should be a string.")
     if cache_size <= 0:

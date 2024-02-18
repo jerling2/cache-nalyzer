@@ -33,11 +33,11 @@ class Block(DLLNode):
         super().__init__()
         self.valid = 0
         self.tag = None
+        self.dirty = 0
 
     def __str__(self) -> str:
         tag_id = None if not self.tag else hex(self.tag)
         return f'(valid: {self.valid}, tag: {tag_id})'
-
 
 class Way():
     """
@@ -207,6 +207,18 @@ class Cache():
         return getattr(self, self.policy)(set_id, tag_id)
 
     def _write_through(self, set_id: int, tag_id: int) -> None:
+        pass 
+
+    def _write_back(self, set_id: int, tag_id: int) -> None:
+        pass
+
+class WriteThroughCache(Cache):
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.select_policy("wt")
+    
+    def _write_through(self, set_id: int, tag_id: int) -> None:
         """ 
         Uses LRU to choose a victim. LRU is pretty much automatic 
         due to the DLL datastructure.
@@ -217,8 +229,47 @@ class Cache():
         self.set_dict[set_id].promote(victim)
         return None
 
-    def _write_back(self, set_id: int, tag_id: int) -> None:
+class WriteBackCache(Cache):
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.select_policy("wb")
+
+    def process(self, memory_address: int, instruction_type: int) -> bool:
+        """ 
+        Process memory address and update 'dirtiness' of block per instruction type
+        instruction_type 0 => read
+        instruction_type 1 => write
         """
-        1. If writing to a block that has been 
+        set_id, tag_id = self._extract_fields(memory_address)
+        block = self.set_dict[set_id]
+        if self._is_hit(set_id, tag_id):
+            if instruction_type == 0:
+                return True
+            block.dirty = 1
+
+        return self._exec_policy(set_id, tag_id, instruction_type)
+
+    def _exec_policy(self, set_id: int, tag_id: int, instruction_type: int) -> None:
+        return getattr(self, self.policy)(set_id, tag_id, instruction_type)
+    
+    def _write_back(self, set_id: int, tag_id: int, instruction_type: int) -> None:
+        """ 
+        Uses LRU to choose a victim. LRU is pretty much automatic 
+        due to the DLL datastructure.
         """
-        pass
+        victim = self.set_dict[set_id].get_victim()
+        is_hit = False
+
+        if instruction_type == 0: # read
+            victim.dirty = 0
+        else:                     # write
+            if not victim.dirty:
+                is_hit = True
+            victim.dirty = 1
+
+        victim.tag = tag_id
+        victim.valid = 1
+        self.set_dict[set_id].promote(victim)
+
+        return is_hit

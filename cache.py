@@ -11,6 +11,14 @@ class WayAllocateBlockError(Exception):
     pass
 
 
+class WayAddError(Exception):
+    pass
+
+
+class MaskError(Exception):
+    pass
+
+
 class Block(DLLNode):
     """
     A Block contains data. A Block is the smallest component
@@ -45,7 +53,6 @@ class Way():
     """
     def __init__(self) -> None:
         self.lines = {}
-        self.length = 0
 
     def __str__(self) -> str:
         msg = "Way Contents:"
@@ -58,11 +65,12 @@ class Way():
 
     def allocate_empty_blocks(self, n: int):
         if len(self.lines) != 0:
-            error_msg = "cannot allocate more blocks "
+            error_msg = "WayAllocateBlockError: "
+            error_msg += "cannot allocate more blocks "
             error_msg += "after already allocating blocks"
             raise WayAllocateBlockError(error_msg)
         if n < 0:
-            raise TypeError("cannot add negative empty blocks")
+            raise WayAllocateBlockError("cannot add negative empty blocks")
         for set_id in range(n):
             self.lines[set_id] = Block()
 
@@ -117,6 +125,10 @@ class Cache():
 
     def add_way(self, way: Way) -> None:
         """ Add ALL Ways before doing anything else! """
+        if len(way.lines) == 0:
+            error_msg = "WayAddError: "
+            error_msg += "cannot add a 'zero block' Way to the cache"
+            raise WayAddError(error_msg)
         self.way_list.append(way)
         self.num_sets = max(self.num_sets, len(way.lines))
         return None
@@ -145,6 +157,8 @@ class Cache():
 
     def calculate_masks(self, address_length: int, block_size: int):
         """ Call this method after ALL Ways are added. """
+        if not (block_size or self.num_sets):
+            raise MaskError('MaskError: block_size or num_sets cannot be zero')
         self.word_bit_length = int(math.ceil(math.log2(block_size)))
         self.set_bit_length = int(math.ceil(math.log2(self.num_sets)))
         self.tag_bit_length = address_length - self.set_bit_length - self.word_bit_length
@@ -184,7 +198,8 @@ class Cache():
         elif policy in ("wb", "write back"):
             self.policy = "_write_back"
         else:
-            error_msg = "please select either 'write through', 'wt', "
+            error_msg = "UknownCachePolicyError: "
+            error_msg += "please select either 'write through', 'wt', "
             error_msg += "'write back', or 'wb' as the cache policy."
             raise UknownCachePolicy(error_msg)
 
@@ -203,4 +218,7 @@ class Cache():
         return None
 
     def _write_back(self, set_id: int, tag_id: int) -> None:
+        """
+        1. If writing to a block that has been 
+        """
         pass

@@ -31,7 +31,7 @@ class TestWay(unittest.TestCase):
 
     def test_negative_block_error(self):
         way = Way()
-        with self.assertRaises(TypeError):
+        with self.assertRaises(WayAllocateBlockError):
             way.allocate_empty_blocks(-1)
 
 

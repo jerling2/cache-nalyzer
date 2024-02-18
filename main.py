@@ -4,13 +4,6 @@ from cache import Cache, Way
 # Globals #
 ADDRESS_LEN = 32
 
-def execute_instruction(cache: Cache, instruction_type: int, memory_address: int) -> int:
-    # 0 (data read), 1 (write), 2(instruction read)
-    hit = cache.process(memory_address)
-    if hit and (instruction_type == 0 or instruction_type == 2):
-        return 1
-    return 0
-
 def init_cache(num_sets: int, associativity: int, block_size: int, address_length: int) -> Cache:
     cache = Cache()
     for _ in range(associativity):
@@ -45,32 +38,52 @@ def main(input_file: str, cache_size: int, associativity: int, block_size: int) 
     if not validate_input(input_file, cache_size, associativity, block_size): return
     
     num_sets = int(cache_size / (block_size * associativity))
-    cache = init_cache(num_sets, associativity, block_size, ADDRESS_LEN)
-    hits, line_count = 0, 0
 
+    # ============= Part 2 ============= #
+    instruction_cache = init_cache(num_sets, associativity, block_size, ADDRESS_LEN)
+    data_cache = init_cache(num_sets, associativity, block_size, ADDRESS_LEN)
+    instruction_hits, data_hits, instruction_count, data_count = 0, 0, 0, 0
     with open(input_file, 'r') as f:
         line = f.readline()
+        
         while line:
             line_count += 1
             line_values = line.strip().split(" ")
             instruction_type = int(line_values[0])
             memory_address = int(line_values[1], 16)
-            hits += execute_instruction(cache, instruction_type, memory_address)
+
+            if instruction_type == 0 or instruction_type == 1: # 0: data read, 1: data write
+                hit = data_cache.process(memory_address)
+                data_hits += int(hit) if instruction_type == 0 else 0
+                data_count += 1
+            else: # instruction read
+                hit = instruction_cache.process(memory_address)
+                instruction_hits += int(hit)
+                instruction_count += 1
+        
             line = f.readline()
 
-    print(f"(PART 1) CACHE HIT RATE SUMMARY:\nTOTAL HITS: {hits}\n"
-          f"TOTAL MISSES: {line_count - hits}\n"
-          f"CACHE HIT RATE: {round(hits/ line_count, 5) * 100}%"
+    instruction_hit_rate = instruction_hits / instruction_count
+    data_hit_rate = data_hits / data_count
+    
+    print(f"\n********* ASSOCIATIVITY LEVEL: {associativity}-way *********\n CACHE SUMMARY:\n"
+          f"DATA CACHE HITS: {data_hits} ({round(data_hit_rate * 100, 2)}%)\n"
+          f"INSTRUCTION CACHE HITS: {instruction_hits} ({round(instruction_hit_rate * 100, 2)}%)\n"
+          f"DATA CACHE AMAT: {round(data_hit_rate + (1 - data_hit_rate) * 100, 5)}\n"
+          f"INSTRUCTION CACHE AMAT: {round(instruction_hit_rate + (1-instruction_hit_rate) * 100, 5)}"
           )
 
 if __name__ == "__main__":
-    if len(sys.argv) != 5 or len(sys.argv) == 3 and sys.argv[2] == "help":
-        print("Usage: python3 main.py <input_file> <cache_size> <associativity> <block_size>")
+    if len(sys.argv) != 4 or len(sys.argv) == 3 and sys.argv[2] == "help":
+        print("Usage: python3 main.py <input_file> <cache_size> <block_size>")
         print("Example: python3 main.py traces/cc.trace 1024 4 64")
         sys.exit(1)
 
     input_file = sys.argv[1]
     cache_size = int(sys.argv[2])
-    associativity = int(sys.argv[3])
-    block_size = int(sys.argv[4])
-    main(input_file, cache_size, associativity, block_size)
+    block_size = int(sys.argv[3])
+
+    # Associativity testing
+    associativities = [2**i for i in range(6)]
+    for associativity in associativities:
+        main(input_file, cache_size, associativity, block_size)

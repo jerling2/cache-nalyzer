@@ -244,9 +244,9 @@ class WriteBackCache(Cache):
         set_id, tag_id = self._extract_fields(memory_address)
         block = self.set_dict[set_id]
         if self._is_hit(set_id, tag_id):
-            if instruction_type == 0:
-                return True
-            block.dirty = 1
+            if instruction_type == 1:
+                block.dirty = 1
+            return True
 
         return self._exec_policy(set_id, tag_id, instruction_type)
 

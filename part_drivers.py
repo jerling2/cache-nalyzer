@@ -153,6 +153,7 @@ class Part5Driver(Part4Driver):
                     hit = self.instruction_cache.process(memory_address, 0)
                     if not hit:
                         l2_hit = self.shared_cache.process(memory_address, instruction_type)
+                        l2_hits += int(l2_hit)
                         l2_accesses += 1
                     instruction_hits += int(hit)
                     instruction_accesses += 1

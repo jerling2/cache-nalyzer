@@ -169,5 +169,5 @@ class Part5Driver(Part4Driver):
             f"DATA CACHE HITS: {data_hits} ({round(data_hit_rate * 100, 2)}%)\n"
             f"INSTRUCTION CACHE HITS: {instruction_hits} ({round(instruction_hit_rate * 100, 2)}%)\n"
             f"L2 CACHE HITS: {l2_hits} ({round(l2_hit_rate * 100, 2)}%)\n"
-            f"CACHE AMAT: {round(AMAT, 2)}\n"
+            f"CACHE AMAT: {round(AMAT, 5)}\n"
         )

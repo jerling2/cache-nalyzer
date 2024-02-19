@@ -66,7 +66,7 @@ class DoublyLinkedList():
         return self.tail
 
     def append(self, node: DLLNode) -> None:
-        self._check_DDLNode(node)
+        self._check_DLLNode(node)
         self._check_if_seen(node)
         self.seen.add(node)
         if not self.length:
@@ -79,7 +79,7 @@ class DoublyLinkedList():
         return None
         
     def promote(self, node: DLLNode) -> None:
-        self._check_DDLNode(node)
+        self._check_DLLNode(node)
         self._transplant(node)
         self._make_head(node)
 
@@ -106,10 +106,10 @@ class DoublyLinkedList():
         return None
 
     @staticmethod
-    def _check_DDLNode(node) -> Exception | None:
+    def _check_DLLNode(node) -> Exception | None:
         """ Verifier """
         if not isinstance(node, DLLNode):
-            raise NotDLLNodeError("was expecting a DDLNode")
+            raise NotDLLNodeError("was expecting a DLLNode")
         return None
     
     def _check_if_seen(self, node) -> Exception | None:

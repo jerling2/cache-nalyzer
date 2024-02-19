@@ -8,16 +8,8 @@ class InvalidInputError(Exception):
 ADDRESS_LEN = 32
 
 
-def validate_input(input_file: str, cache_size: str, associativity: int, block_size: str, part_number: str) -> None:
+def validate_input(input_file: str, part_number: str) -> None:
     # Input checking
-    try:
-        cache_size = int(cache_size)
-    except ValueError:
-        raise InvalidInputError("InvalidInputError: cache_size should be a positive integer.")
-    try:
-        block_size = int(block_size)
-    except ValueError:
-        raise InvalidInputError("InvalidInputError: block_size should be a positive integer.")
     try:
         part_number = int(part_number)
     except:
@@ -26,53 +18,48 @@ def validate_input(input_file: str, cache_size: str, associativity: int, block_s
         raise InvalidInputError("InvalidInputErro: part_number should be 2, 4, or 5.")
     if not isinstance(input_file, str):
         raise InvalidInputError("InvalidInputError: input_file should be a string.")
-    if cache_size <= 0:
-        raise InvalidInputError("InvalidInputError: cache_size should be a positive integer.")
-    if not isinstance(associativity, int) or associativity <= 0:
-        raise InvalidInputError("InvalidInputError: associativity should be a positive integer.")
-    if block_size <= 0:
-        raise InvalidInputError("InvalidInputError: block_size should be a positive integer.")
     return None
 
 
-def main(input_file: str, cache_size: str, associativity: int, block_size: str, part_number: str) -> None:
+def main(input_file: str, part_number: str) -> None:
 
     # Input checking
     try:
-        validate_input(input_file, cache_size, associativity, block_size, part_number)
+        validate_input(input_file, part_number)
     except InvalidInputError as e:
         sys.exit(e)
 
-    cache_size = int(cache_size)
-    block_size = int(block_size)
-    num_sets = cache_size // (block_size * associativity)
     part_number = int(part_number)
-    driver = None
 
     if part_number == 2:
         driver = Part2Driver()
+        associativity_levels = [1, 2, 4, 8, 16, 32]
+        for associativity in associativity_levels:
+            driver.init_caches(associativity, ADDRESS_LEN)
+            print(driver.run(input_file, associativity))
+
     elif part_number == 4:
         driver = Part4Driver()
+        associativity_levels = [1, 2, 4, 8, 16, 32]
+        for associativity in associativity_levels:
+            driver.init_caches(associativity, ADDRESS_LEN)
+            print(driver.run(input_file, associativity))
     else:
         driver = Part5Driver()
+        associativity_levels = [1, 4, 16, 32, 64, 128]
+        for associativity in associativity_levels:
+            driver.init_caches(associativity, ADDRESS_LEN)
+            print(driver.run(input_file, associativity))
 
-    driver.init_caches(num_sets, associativity, block_size, ADDRESS_LEN)
-    output = driver.run(input_file, associativity)
-    print(output)
     return None
 
 if __name__ == "__main__":
-    if len(sys.argv) != 5 or len(sys.argv) == 4 and sys.argv[3] == "help":
-        print("Usage: python3 main.py <input_file> <cache_size> <block_size> <part_number>")
-        print("Example: python3 main.py traces/cc.trace 1024 32 2")
+    if len(sys.argv) != 3 or len(sys.argv) == 3 and sys.argv[2] == "help":
+        print("Usage: python3 main.py <input_file> <part_number>")
+        print("Example: python3 main.py traces/cc.trace 2")
         sys.exit(1)
 
     input_file = sys.argv[1]
-    cache_size = sys.argv[2]
-    block_size = sys.argv[3]
-    part_number = sys.argv[4]
+    part_number = sys.argv[2]
 
-    # Associativity testing
-    associativity_levels = [2**i for i in range(6)]
-    for associativity in associativity_levels:
-        main(input_file, cache_size, associativity, block_size, part_number)
+    main(input_file, part_number)

@@ -3,12 +3,12 @@ from typing import Tuple, List
 
 # =========== Variables =========== #
 VARIABLES = {
-    "l2_associativity" : "L2 Associativity",
-    "l1_associativity" : "L1 Associativity",
-    "l2_block_size" : "L2 Block Size",
-    "l1_block_size" : "L1 Block Size",
-    "l2_cache_size" : "L2 Cache Size", 
-    "l1_cache_size" : "L1 Cache Size", 
+    "l2_associativity" : ("L2 Associativity", "ways"),
+    "l1_associativity" : ("L1 Associativity", "ways"),
+    "l2_block_size" : ("L2 Block Size","bytes"),
+    "l1_block_size" : ("L1 Block Size", "bytes"),
+    "l2_cache_size" : ("L2 Cache Size", "bytes"), 
+    "l1_cache_size" : ("L1 Cache Size", "bytes"), 
 }
 
 class Graph:
@@ -37,9 +37,9 @@ class Graph:
         plt.figure()
         for i in range(len(self.range)):
             plt.plot(self.domain, self.range[i], label=self.labels[i] if self.labels else None)
-        plt.xlabel(f"{VARIABLES[self.domain_name]} ({self.domain_units})")
+        plt.xlabel(f"{VARIABLES[self.domain_name][0]} ({self.domain_units})")
         plt.ylabel(f"{self.range_name} ({self.range_units})")
-        plt.title(f"{VARIABLES[self.domain_name]} against {self.range_name}")
+        plt.title(f"{VARIABLES[self.domain_name][0]} against {self.range_name}")
         plt.legend()
         plt.savefig(f"{self.path}{self.domain_name}_vs_{self.range_name}".lower())
         plt.close()

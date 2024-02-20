@@ -21,11 +21,10 @@ class CustomHelpParser(argparse.ArgumentParser):
         f"\nPossible domain selections:\n")
 
         for key, value in VARIABLES.items():
-            custom_help_message += f"{key}: {value}\n"
-        
+            custom_help_message += f"{key}: {value}\n"        
         print(custom_help_message)
 
-def validate_input(input_file: str, part_number: str, domain: str, domain_units:str, domain_values: List[int]) -> None:
+def validate_input(input_file: str, part_number: str, domain: str, domain_values: List[int]) -> None:
     # Input checking
     try:
         part_number = int(part_number)
@@ -37,8 +36,8 @@ def validate_input(input_file: str, part_number: str, domain: str, domain_units:
         raise InvalidInputError("InvalidInputError: input_file should be a string.")
     if domain not in VARIABLES:
         raise InvalidInputError("InvalidInputError: Please select a valid domain.")
-    if not isinstance(domain_units, str):
-        raise InvalidInputError("InvalidInputError: domain_units should be a string.")
+    if "l2" in domain and part_number != 5:
+        raise InvalidInputError("InvalidInputError: Only part 5 includes an L2 cache. Please select valid L1 domain.")
     for var in domain_values:
         try:
             var = int(var)
@@ -48,11 +47,11 @@ def validate_input(input_file: str, part_number: str, domain: str, domain_units:
             raise InvalidInputError("InvalidInputError: All values in the domain list must be greater than 0.")
     return None
 
-def main(input_file: str, part_number: str, domain: str, domain_units: str, domain_values: List[int]) -> None:
+def main(input_file: str, part_number: str, domain: str, domain_values: List[int]) -> None:
 
     # Input checking
     try:
-        validate_input(input_file, part_number, domain, domain_units, domain_values)
+        validate_input(input_file, part_number, domain, domain_values)
     except InvalidInputError as e:
         sys.exit(e)
 
@@ -61,7 +60,8 @@ def main(input_file: str, part_number: str, domain: str, domain_units: str, doma
 
     driver = getattr(part_drivers, f"Part{part_number}Driver")()
     output_file_path = "graphs/"
-    AMAT_graph, Hitrate_graph = create_graph_drivers(part_number, output_file_path, domain, domain_units)
+    units = VARIABLES[domain][1]
+    AMAT_graph, Hitrate_graph = create_graph_drivers(part_number, output_file_path, domain, units)
 
     for value in domain_values:
         # Process instructions
@@ -86,12 +86,11 @@ if __name__ == "__main__":
     parser.add_argument('part_number', type=int, help='Part number')
     parser.add_argument('--domain_values', type=int, nargs='+', default=None, help='List of Domain values')
     parser.add_argument('--domain', type=str, default=None, help='Domain name')
-    parser.add_argument('--units', type=str, default=None, help='Units')
 
     args = parser.parse_args()
 
     # If any of the optional arguments are provided, all must be provided
-    if (args.domain_values is None) != (args.domain is None) or (args.domain is None) != (args.units is None):
+    if (args.domain_values is None) != (args.domain is None) or (args.domain is None):
         parser.error("All or none of domain_values, domain, and units must be provided")
     
     if args.part_number not in [2, 4, 5]:
@@ -102,7 +101,5 @@ if __name__ == "__main__":
         args.domain_values = [1, 2, 4, 8, 16, 32] if args.part_number != 5 else [1, 4, 16, 32, 64, 128]
     if args.domain is None:
         args.domain = "l1_associativity" if args.part_number != 5 else "l2_associativity"
-    if args.units is None:
-        args.units = "ways"
 
-    main(args.input_file, args.part_number, args.domain, args.units, args.domain_values)
+    main(args.input_file, args.part_number, args.domain, args.domain_values)

@@ -7,6 +7,24 @@ from typing import List
 class InvalidInputError(Exception):
     pass
 
+class CustomHelpParser(argparse.ArgumentParser):
+    def print_help(self):
+        custom_help_message = (f"--input_file: Input file\n"
+        f"--part_number: Part number\n"
+        f"--domain_values: List of Domain values\n"
+        f"--domain: Domain name\n"
+        f"--units: Units\n"
+        f"\nExample usage:\n"
+        f"python3 main.py traces/cc.trace 2 --domain_values 1 2 4 8 16 32 --domain l1_associativity --units ways\n"
+        f"OR default (associativity):\n"
+        f"python3 main.py traces/cc.trace 5\n"
+        f"\nPossible domain selections:\n")
+
+        for key, value in VARIABLES.items():
+            custom_help_message += f"{key}: {value}\n"
+        
+        print(custom_help_message)
+
 def validate_input(input_file: str, part_number: str, domain: str, domain_units:str, domain_values: List[int]) -> None:
     # Input checking
     try:
@@ -63,25 +81,14 @@ def main(input_file: str, part_number: str, domain: str, domain_units: str, doma
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description='Process input for cache simulation.', add_help=False)
+    parser = CustomHelpParser(description='Process input for cache simulation.')
     parser.add_argument('input_file', type=str, help='Input file')
     parser.add_argument('part_number', type=int, help='Part number')
-    parser.add_argument('--domain_values', type=int, nargs='+', default=None, help='Domain values')
+    parser.add_argument('--domain_values', type=int, nargs='+', default=None, help='List of Domain values')
     parser.add_argument('--domain', type=str, default=None, help='Domain name')
     parser.add_argument('--units', type=str, default=None, help='Units')
-    parser.add_argument('-h', '--help', action='store_true', help='Show this help message and exit')
 
     args = parser.parse_args()
-
-    if args.help:
-        print("Example usage:")
-        print("python3 main.py traces/cc.trace 2 --domain_values 1 2 4 8 16 32 --domain l1_associativity --units ways")
-        print("OR default (associativity):")
-        print("python3 main.py traces/cc.trace 5")
-        print("\nPossible domain selections:")
-        for key, value in VARIABLES.items():
-            print(f"{key}: {value}")
-        sys.exit()
 
     # If any of the optional arguments are provided, all must be provided
     if (args.domain_values is None) != (args.domain is None) or (args.domain is None) != (args.units is None):

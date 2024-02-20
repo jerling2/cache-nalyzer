@@ -1,16 +1,43 @@
 from cache import WriteThroughCache, WriteBackCache, Way, UknownCachePolicy, WayAddError, WayAllocateBlockError, MaskError
+from typing import Tuple, List
 import sys
 
 class Part2Driver:
     def __init__(self) -> None:
         self.instruction_cache = None
         self.data_cache = None
+        self.associativity = 0
         self.data = {}
+
     
-    def init_caches(self, associativity: int, ADDRESS_LEN: int) -> None:
-        cache_size = 1024
-        block_size = 32
+    def set_associativity(self, associativity: int) -> None:
+        self.associativity = associativity
+
+    def generate_cache_parameters(self, variable: str, variable_value: int) -> Tuple[int]:
+        """
+        Generate the paramenters cache_size, block_size, and num_sets for cache initalization.
+        Returns tuple (block_size, num_sets, associativity)
+        """
+        cache_size, block_size, associativity = 1024, 32, 1 # defaults
+
+        if variable == "l1_cache_size":
+            cache_size = variable_value
+        elif variable == "l1_block_size":
+            block_size = variable_value
+        else:
+            associativity = variable_value
+    
         num_sets = cache_size // (block_size * associativity)
+        self.set_associativity(associativity) # Store for use in output
+        return (block_size, num_sets, associativity)
+
+
+    def init_caches(self, variable: str, variable_value: int, ADDRESS_LEN: int) -> None:
+        """
+        Initialize the caches used by the driver. Modify the optional variable if it's passed in. 
+        Ex: optional_value = ("L1_block_size", 248)
+        """
+        block_size, num_sets, associativity = self.generate_cache_parameters(variable, variable_value)
         try:
             self.instruction_cache = self._init_cache(num_sets, associativity, block_size, ADDRESS_LEN)
             self.data_cache = self._init_cache(num_sets, associativity, block_size, ADDRESS_LEN)
@@ -87,6 +114,7 @@ class Part4Driver(Part2Driver):
     def __init__(self) -> None:
         super().__init__()
 
+
     def _init_cache(self, num_sets: int, associativity: int, block_size: int, address_length: int) -> None:
         cache = WriteBackCache()
         for _ in range(associativity):
@@ -101,22 +129,44 @@ class Part5Driver(Part4Driver):
     def __init__(self) -> None:
         super().__init__()
         self.shared_cache = None
+
+    def generate_cache_parameters(self, variable: str, variable_value: int) -> List[Tuple[int]]:
     
-    def init_caches(self, associativity: int, ADDRESS_LEN: int) -> None:
-        l1_cache_size, l2_cache_size = 1024, 16384
-        l1_block_size, l2_block_size = 32, 128
-        l1_num_sets = l1_cache_size // (l1_block_size * 2)
-        l2_num_sets = l2_cache_size // (l2_block_size * associativity)
+        l1_cache_size, l1_block_size, l1_associativity = 1024, 32, 2
+        l2_cache_size, l2_block_size, l2_associativity = 16384, 128, 1
+
+        if variable == "l1_cache_size":
+            cache_size = variable_value
+        elif variable == "l1_block_size":
+            block_size = variable_value
+        elif variable == "l1_associativity":
+            l1_associativity = variable_value
+        elif variable == "l2_cache_size":
+            l2_cache_size = variable_value
+        elif variable == "l2_block_size":
+            l2_block_size = variable_value
+        elif variable == "l2_associativity":
+            l2_associativity = variable_value
+    
+        l1_num_sets = l1_cache_size // (l1_block_size * l1_associativity)
+        l2_num_sets = l2_cache_size // (l2_block_size * l2_associativity)
+        self.set_associativity(l2_associativity)
+        return ([(l1_block_size, l1_num_sets, l1_associativity), (l2_block_size, l2_num_sets, l2_associativity)])
+    
+    def init_caches(self, variable: str, variable_value: int, ADDRESS_LEN: int) -> None:
+        cache_data = self.generate_cache_parameters(variable, variable_value)
+        l1_block_size, l1_num_sets, l1_associativity = cache_data[0]
+        l2_block_size, l2_num_sets, l2_associativity = cache_data[1]
         try:
-            self.instruction_cache = self._init_cache(l1_num_sets, 2, l1_block_size, ADDRESS_LEN)
-            self.data_cache = self._init_cache(l1_num_sets, 2, l1_block_size, ADDRESS_LEN)
-            self.shared_cache = self._init_cache(l2_num_sets, associativity, l2_block_size, ADDRESS_LEN)
+            self.instruction_cache = self._init_cache(l1_num_sets, l1_associativity, l1_block_size, ADDRESS_LEN)
+            self.data_cache = self._init_cache(l1_num_sets, l1_associativity, l1_block_size, ADDRESS_LEN)
+            self.shared_cache = self._init_cache(l2_num_sets, l2_associativity, l2_block_size, ADDRESS_LEN)
         except WayAddError as e:
-            error_msg = f'An error occurred during {associativity}-way cache initialization. \n"{e}"'
-            error_msg += '\nMake sure that: cache_size // (block_size * associativity) > 0'
+            error_msg = f'An error occurred during {l2_associativity}-way cache initialization. \n"{e}"'
+            error_msg += '\nMake sure that: cache_size // (block_size * l2_associativity) > 0'
             sys.exit(error_msg)
         except (WayAllocateBlockError, UknownCachePolicy, MaskError) as e:
-            sys.exit(f'An error occurred during {associativity}-way cache initialization.\n"{e}"')
+            sys.exit(f'An error occurred during {l2_associativity}-way cache initialization.\n"{e}"')
     
     def store_data(self, instruction_hits: int, instruction_accesses: int, data_hits: int, data_accesses: int, l2_hits: int, l2_accesses: int) -> None:
         super().store_data(instruction_hits, instruction_accesses, data_hits, data_accesses)

@@ -212,7 +212,7 @@ class Cache():
         """
         HIT, MISS = True, False  #< Pseudonames
         if self._is_hit(set_id, tag_id):
-            return HIT
+            return HIT if instruction_type == 0 else MISS # all writes are considered misses
         victim = self.set_dict[set_id].get_victim()
         victim.tag = tag_id
         victim.valid = 1

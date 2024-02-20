@@ -1,12 +1,8 @@
 import sys
-from part_drivers import Part2Driver, Part4Driver, Part5Driver
+import part_drivers
 
 class InvalidInputError(Exception):
     pass
-
-# Globals #
-ADDRESS_LEN = 32
-
 
 def validate_input(input_file: str, part_number: str) -> None:
     # Input checking
@@ -30,27 +26,13 @@ def main(input_file: str, part_number: str) -> None:
         sys.exit(e)
 
     part_number = int(part_number)
+    ADDRESS_LEN = 32
+    associativity_levels = [1, 2, 4, 8, 16, 32] if part_number != 5 else [1, 4, 16, 32, 64, 128]
+    driver = getattr(part_drivers, f"Part{part_number}Driver")()
 
-    if part_number == 2:
-        driver = Part2Driver()
-        associativity_levels = [1, 2, 4, 8, 16, 32]
-        for associativity in associativity_levels:
-            driver.init_caches(associativity, ADDRESS_LEN)
-            print(driver.run(input_file, associativity))
-
-    elif part_number == 4:
-        driver = Part4Driver()
-        associativity_levels = [1, 2, 4, 8, 16, 32]
-        for associativity in associativity_levels:
-            driver.init_caches(associativity, ADDRESS_LEN)
-            print(driver.run(input_file, associativity))
-    else:
-        driver = Part5Driver()
-        associativity_levels = [1, 4, 16, 32, 64, 128]
-        for associativity in associativity_levels:
-            driver.init_caches(associativity, ADDRESS_LEN)
-            print(driver.run(input_file, associativity))
-
+    for associativity in associativity_levels:
+        driver.init_caches(associativity, ADDRESS_LEN)
+        print(driver.run(input_file, associativity))
     return None
 
 if __name__ == "__main__":

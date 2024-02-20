@@ -1,5 +1,6 @@
 import matplotlib.pyplot as plt
 from typing import Tuple, List
+import os
 
 # =========== Variables =========== #
 VARIABLES = {
@@ -48,6 +49,10 @@ def create_graph_drivers(part_number: int, outpath: str, variable: str, units: s
     """
     Create graphs comparing the hitrate of caches and Average Memory Access Time over a domain variable
     """    
+    # Create the output directory if it doesn't exist
+    if not os.path.exists(outpath):
+        os.makedirs(outpath)
+        
     AMAT_graph = Graph(outpath)
     AMAT_graph.add_domain((variable, units))
     AMAT_graph.add_range(("Average Memory Access Time", "cycles"))

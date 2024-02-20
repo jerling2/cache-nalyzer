@@ -1,5 +1,6 @@
 import sys
 import part_drivers
+from graphs import Graph, create_graph_drivers
 
 class InvalidInputError(Exception):
     pass
@@ -16,7 +17,6 @@ def validate_input(input_file: str, part_number: str) -> None:
         raise InvalidInputError("InvalidInputError: input_file should be a string.")
     return None
 
-
 def main(input_file: str, part_number: str) -> None:
 
     # Input checking
@@ -29,10 +29,23 @@ def main(input_file: str, part_number: str) -> None:
     ADDRESS_LEN = 32
     associativity_levels = [1, 2, 4, 8, 16, 32] if part_number != 5 else [1, 4, 16, 32, 64, 128]
     driver = getattr(part_drivers, f"Part{part_number}Driver")()
+    output_file_path = "graphs/"
+    AMAT_graph, Hitrate_graph = create_graph_drivers(part_number, output_file_path)
 
     for associativity in associativity_levels:
+        # Process instructions
         driver.init_caches(associativity, ADDRESS_LEN)
-        print(driver.run(input_file, associativity))
+        output = driver.run(input_file, associativity)
+        print(output)
+        # Generate graphs
+        AMAT_graph.add_data(associativity, [driver.data["AMAT"]])
+        hitrates = [driver.data["instruction_hit_rate"], driver.data["data_hit_rate"]]
+        if part_number == 5: hitrates.append(driver.data["l2_hit_rate"])
+        Hitrate_graph.add_data(associativity, hitrates)
+        driver.clear()
+
+    Hitrate_graph.generate_graph()
+    AMAT_graph.generate_graph()
     return None
 
 if __name__ == "__main__":

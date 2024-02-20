@@ -5,6 +5,7 @@ class Part2Driver:
     def __init__(self) -> None:
         self.instruction_cache = None
         self.data_cache = None
+        self.data = {}
     
     def init_caches(self, associativity: int, ADDRESS_LEN: int) -> None:
         cache_size = 1024
@@ -30,17 +31,26 @@ class Part2Driver:
         cache.calculate_masks(address_length, block_size)
         return cache
     
-    def generate_output(self, associativity: int, instruction_hits:int, instruction_accesses: int, data_hits: int, data_accesses: int) -> str:
+    def store_data(self, instruction_hits:int, instruction_accesses: int, data_hits: int, data_accesses: int) -> None:
+        self.data["instruction_hits"] = instruction_hits
+        self.data["instruction_accesses"] = instruction_accesses
+        self.data["data_hits"] = data_hits
+        self.data["data_accesses"] = data_accesses
+        self.data["instruction_hit_rate"] = (instruction_hits / instruction_accesses)
+        self.data["data_hit_rate"] = (data_hits / data_accesses)
+        self.data["total_hit_rate"] = (instruction_hits + data_hits) / (instruction_accesses + data_accesses)
+        self.data["AMAT"] = self.data["total_hit_rate"] + (1 - self.data["total_hit_rate"]) * 100
+    
+    def generate_output(self, associativity: int) -> str:
         
-        instruction_hit_rate = round(instruction_hits / instruction_accesses * 100, 2)
-        data_hit_rate = round(data_hits / data_accesses * 100, 2)
-        total_hit_rate = (instruction_hits + data_hits) / (instruction_accesses + data_accesses)
-        AMAT = round(total_hit_rate + (1 - total_hit_rate) * 100, 5)
+        instruction_hit_rate = round(self.data["instruction_hit_rate"] * 100, 2)
+        data_hit_rate = round(self.data["data_hit_rate"] * 100, 2)
+        AMAT = round(self.data["AMAT"], 5)
 
         return (
             f"\n********* ASSOCIATIVITY LEVEL: {associativity}-way *********\n CACHE SUMMARY:\n"
-            f"DATA CACHE HITS: {data_hits} ({data_hit_rate}%)\n"
-            f"INSTRUCTION CACHE HITS: {instruction_hits} ({instruction_hit_rate}%)\n"
+            f"DATA CACHE HITS: {self.data["data_hits"]} ({data_hit_rate}%)\n"
+            f"INSTRUCTION CACHE HITS: {self.data["instruction_hits"]} ({instruction_hit_rate}%)\n"
             f"CACHE AMAT: {AMAT}\n"
         )
 
@@ -65,7 +75,13 @@ class Part2Driver:
                     instruction_accesses += 1
                 line = f.readline()
 
-        return self.generate_output(associativity, instruction_hits, instruction_accesses, data_hits, data_accesses)
+        self.store_data(instruction_hits, instruction_accesses, data_hits, data_accesses)
+        return self.generate_output(associativity)
+
+    def clear(self) -> None:
+        self.instruction_cache = None
+        self.data_cache = None
+        self.data = {}
 
 class Part4Driver(Part2Driver):
     def __init__(self) -> None:
@@ -102,22 +118,27 @@ class Part5Driver(Part4Driver):
         except (WayAllocateBlockError, UknownCachePolicy, MaskError) as e:
             sys.exit(f'An error occurred during {associativity}-way cache initialization.\n"{e}"')
     
-    def generate_output(self, associativity: int, instruction_hits: int, instruction_accesses: int, data_hits: int, data_accesses: int, l2_hits: int, l2_accesses: int) -> str:
-        instruction_hit_rate = round(instruction_hits / instruction_accesses * 100, 2)
-        data_hit_rate = round(data_hits / data_accesses * 100, 2)
-        l2_hit_rate =  l2_hits / l2_accesses
-        total_hit_rate = (instruction_hits + data_hits) / (instruction_accesses + data_accesses)
-        AMAT = round(1 + (1-total_hit_rate) * (10 + (1-l2_hit_rate)*100), 5)
+    def store_data(self, instruction_hits: int, instruction_accesses: int, data_hits: int, data_accesses: int, l2_hits: int, l2_accesses: int) -> None:
+        super().store_data(instruction_hits, instruction_accesses, data_hits, data_accesses)
+        self.data["l2_hits"] = l2_hits
+        self.data["l2_accesses"] = l2_accesses
+        self.data["l2_hit_rate"] = l2_hits / l2_accesses
+        self.data["AMAT"] = 1 + (1-self.data["total_hit_rate"]) * (10 + (1-self.data["l2_hit_rate"]))*100
+
+    def generate_output(self, associativity: int) -> str:
+        instruction_hit_rate = round(self.data["instruction_hit_rate"] * 100, 2)
+        data_hit_rate = round(self.data["data_hit_rate"] * 100, 2)
+        l2_hit_rate = round(self.data["l2_hit_rate"] * 100, 2)
+        AMAT = round(self.data["AMAT"], 5)
 
         return (
             f"\n********* ASSOCIATIVITY LEVEL: {associativity}-way *********\n CACHE SUMMARY:\n"
-            f"DATA CACHE HITS: {data_hits} ({data_hit_rate}%)\n"
-            f"INSTRUCTION CACHE HITS: {instruction_hits} ({instruction_hit_rate}%)\n"
-            f"L2 CACHE HITS: {l2_hits} ({round(l2_hit_rate * 100, 2)}%)\n"
+            f"DATA CACHE HITS: {self.data["data_hits"]} ({data_hit_rate}%)\n"
+            f"INSTRUCTION CACHE HITS: {self.data["instruction_hits"]} ({instruction_hit_rate}%)\n"
+            f"L2 CACHE HITS: {self.data["l2_hits"]} ({l2_hit_rate}%)\n"
             f"CACHE AMAT: {AMAT}\n"
         )
-       
-
+    
     def run(self, input_file: str, associativity: int) -> str:
         instruction_hits, data_hits, instruction_accesses, data_accesses = 0, 0, 0, 0
         l2_accesses, l2_hits = 0, 0
@@ -148,5 +169,9 @@ class Part5Driver(Part4Driver):
                     instruction_accesses += 1
             
                 line = f.readline()
-                
-        return self.generate_output(associativity, instruction_hits, instruction_accesses, data_hits, data_accesses, l2_hits, l2_accesses)
+        self.store_data(instruction_hits, instruction_accesses, data_hits, data_accesses, l2_hits, l2_accesses)
+        return self.generate_output(associativity)
+    
+    def clear(self) -> None:
+        super().clear()
+        self.shared_cache = None

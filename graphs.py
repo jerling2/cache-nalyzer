@@ -35,11 +35,12 @@ class Graph:
             self.range[i].append(y[i])
 
     def generate_graph(self) -> None:
-        plt.figure()
+        plt.figure(figsize=(10, 6))
         for i in range(len(self.range)):
             plt.plot(self.domain, self.range[i], label=self.labels[i] if self.labels else None)
         plt.xlabel(f"{VARIABLES[self.domain_name][0]} ({self.domain_units})")
         plt.ylabel(f"{self.range_name} ({self.range_units})")
+        plt.gca().set_xticks(self.domain)
         plt.title(f"{VARIABLES[self.domain_name][0]} against {self.range_name}")
         plt.legend()
         plt.savefig(f"{self.path}{self.domain_name}_vs_{self.range_name}".lower())
@@ -52,7 +53,7 @@ def create_graph_drivers(part_number: int, outpath: str, variable: str, units: s
     # Create the output directory if it doesn't exist
     if not os.path.exists(outpath):
         os.makedirs(outpath)
-        
+
     AMAT_graph = Graph(outpath)
     AMAT_graph.add_domain((variable, units))
     AMAT_graph.add_range(("Average Memory Access Time", "cycles"))

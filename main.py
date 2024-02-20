@@ -89,7 +89,7 @@ if __name__ == "__main__":
     args = parser.parse_args()
 
     # If any of the optional arguments are provided, all must be provided
-    if (args.domain_values is None) != (args.domain is None) or (args.domain is None):
+    if (args.domain_values is None) != (args.domain is None) or (args.part_number is None):
         parser.error("All or none of domain_values, domain, and units must be provided")
     
     if args.part_number not in [2, 4, 5]:

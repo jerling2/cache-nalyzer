@@ -9,7 +9,7 @@ class Part2Driver:
         self.associativity = 0
         self.data = {}
 
-    
+
     def set_associativity(self, associativity: int) -> None:
         self.associativity = associativity
 
@@ -28,9 +28,9 @@ class Part2Driver:
             associativity = variable_value
     
         num_sets = cache_size // (block_size * associativity)
+
         self.set_associativity(associativity) # Store for use in output
         return (block_size, num_sets, associativity)
-
 
     def init_caches(self, variable: str, variable_value: int, ADDRESS_LEN: int) -> None:
         """
@@ -136,9 +136,9 @@ class Part5Driver(Part4Driver):
         l2_cache_size, l2_block_size, l2_associativity = 16384, 128, 1
 
         if variable == "l1_cache_size":
-            cache_size = variable_value
+            l1_cache_size = variable_value
         elif variable == "l1_block_size":
-            block_size = variable_value
+            l1_block_size = variable_value
         elif variable == "l1_associativity":
             l1_associativity = variable_value
         elif variable == "l2_cache_size":

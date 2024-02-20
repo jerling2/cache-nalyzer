@@ -13,9 +13,8 @@ class CustomHelpParser(argparse.ArgumentParser):
         f"--part_number: Part number\n"
         f"--domain_values: List of Domain values\n"
         f"--domain: Domain name\n"
-        f"--units: Units\n"
         f"\nExample usage:\n"
-        f"python3 main.py traces/cc.trace 2 --domain_values 1 2 4 8 16 32 --domain l1_associativity --units ways\n"
+        f"python3 main.py traces/cc.trace 2 --domain_values 1 2 4 8 16 32 --domain l1_associativity\n"
         f"OR default (associativity):\n"
         f"python3 main.py traces/cc.trace 5\n"
         f"\nPossible domain selections:\n")

@@ -76,8 +76,9 @@ class Part2Driver:
 
         return (
             f"\n********* ASSOCIATIVITY LEVEL: {associativity}-way *********\n CACHE SUMMARY:\n"
-            f"DATA CACHE HITS: {self.data["data_hits"]} ({data_hit_rate}%)\n"
-            f"INSTRUCTION CACHE HITS: {self.data["instruction_hits"]} ({instruction_hit_rate}%)\n"
+            f"DATA CACHE ACCESSES: {self.data['data_accesses']}\n"
+            f"DATA CACHE HITS: {self.data['data_hits']} ({data_hit_rate}%)\n"
+            f"INSTRUCTION CACHE HITS: {self.data['instruction_hits']} ({instruction_hit_rate}%)\n"
             f"CACHE AMAT: {AMAT}\n"
         )
 
@@ -183,9 +184,9 @@ class Part5Driver(Part4Driver):
 
         return (
             f"\n********* ASSOCIATIVITY LEVEL: {associativity}-way *********\n CACHE SUMMARY:\n"
-            f"DATA CACHE HITS: {self.data["data_hits"]} ({data_hit_rate}%)\n"
-            f"INSTRUCTION CACHE HITS: {self.data["instruction_hits"]} ({instruction_hit_rate}%)\n"
-            f"L2 CACHE HITS: {self.data["l2_hits"]} ({l2_hit_rate}%)\n"
+            f"DATA CACHE HITS: {self.data['data_hits']} ({data_hit_rate}%)\n"
+            f"INSTRUCTION CACHE HITS: {self.data['instruction_hits']} ({instruction_hit_rate}%)\n"
+            f"L2 CACHE HITS: {self.data['l2_hits']} ({l2_hit_rate}%)\n"
             f"CACHE AMAT: {AMAT}\n"
         )
     

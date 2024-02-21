@@ -81,7 +81,6 @@ class Cache():
     by merging all of the Way's dictionaries by key. The values associated with
     each set-id are added to a Doubly Linked List (DLL). Therefore, the keys are
     the set-ids, and the values are the DLL containing the blocks from the Ways.
-    (Note: Description to be improved later).
     """
     def __init__(self) -> None:
         self.way_list = []

@@ -78,7 +78,10 @@ class Part2Driver:
             f"\n********* ASSOCIATIVITY LEVEL: {associativity}-way *********\n CACHE SUMMARY:\n"
             f"DATA CACHE ACCESSES: {self.data['data_accesses']}\n"
             f"DATA CACHE HITS: {self.data['data_hits']} ({data_hit_rate}%)\n"
+            f"DATA CACHE MISSES: {self.data['data_accesses'] - self.data['data_hits']}\n"
+            f"INSTRUCTION CACHE ACCESSES: {self.data['instruction_accesses']}\n"
             f"INSTRUCTION CACHE HITS: {self.data['instruction_hits']} ({instruction_hit_rate}%)\n"
+            f"INSTRUCTION CACHE MISSES: {self.data['instruction_accesses'] - self.data['instruction_hits']}\n"
             f"CACHE AMAT: {AMAT}\n"
         )
 
